@@ -15,7 +15,6 @@ import { PositionCard } from './components/PositionCard';
 import { PriceStructureCard } from './components/PriceStructureCard';
 import { SafetyAlerts } from './components/SafetyAlerts';
 import { FactorTable } from './components/FactorTable';
-import { AttributionInspector } from './components/AttributionInspector';
 import { DataIntegrityBanner } from './components/DataIntegrityBanner';
 import { StockNewsCard } from './components/StockNewsCard';
 import { PortfolioSummaryStrip } from './components/portfolio/PortfolioSummaryStrip';
@@ -1077,6 +1076,7 @@ export const App: React.FC = () => {
               currentHolding={currentHoldingItem}
               portfolioHoldings={holdings}
               onBackToPortfolio={() => setActiveView('PORTFOLIO_HUB')}
+              onOpenInSwingLab={(sym) => handleNavigateToSwing(sym)}
               onSelectStock={handleSelectStock}
               onRefreshStock={(sym, isin) => handleRefreshSingleHolding(sym, isin)}
               isRefreshing={refreshingSymbols.has(selectedSymbol.toUpperCase().trim())}
@@ -1179,9 +1179,10 @@ export const App: React.FC = () => {
                   />
                 )}
 
-                {/* 5. F-01 Visual Sub-Factor Attribution Inspector (Active on Material Score/Condition Shifts) */}
-                <AttributionInspector
-                  currentEvaluation={evaluation}
+                {/* Safety Alerts (Elevated above Factor Breakdown for immediate visibility) */}
+                <SafetyAlerts
+                  safety={evaluation.safety}
+                  isDataUnavailable={evaluation.dataSource === 'DATA_UNAVAILABLE' || evaluation.dataSource === 'UPSTOX_DATA_ERROR'}
                 />
 
                 {/* 6. Factor Attribution Table with Layer 2 Sub-caps & Layer 3 Orthogonal Buckets */}
@@ -1207,17 +1208,13 @@ export const App: React.FC = () => {
                   hasToken={hasToken}
                 />
 
-                {/* 8. Supporting Integrity & Safety Foundation (Compact below execution & factors) */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start pt-2 border-t border-terminal-border/60">
+                {/* 8. Supporting Integrity Foundation */}
+                <div className="pt-2 border-t border-terminal-border/60">
                   <DataIntegrityBanner
                     integrity={evaluation.integrity}
                     dataSource={evaluation.dataSource}
                     dataSourceError={evaluation.dataSourceError}
                     isEtf={evaluation.sector === 'ETF' || evaluation.instrumentType === 'ETF' || (typeof evaluation.sector === 'string' && evaluation.sector.includes('Exchange Traded Fund'))}
-                  />
-                  <SafetyAlerts
-                    safety={evaluation.safety}
-                    isDataUnavailable={evaluation.dataSource === 'DATA_UNAVAILABLE' || evaluation.dataSource === 'UPSTOX_DATA_ERROR'}
                   />
                 </div>
               </>

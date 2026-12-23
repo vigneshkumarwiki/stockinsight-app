@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { DecisionZone, FactorScore } from '../types/engine';
 import { CheckCircle2, AlertTriangle, AlertOctagon, TrendingUp, Landmark } from 'lucide-react';
+import { SCORING_CONFIG, computeWeightedScore } from '../config/scoringConfig';
 
 interface ScoreGaugeProps {
   coreScore: number;
@@ -55,8 +56,29 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   const isFundUnavailable = fundamentalStatus === 'UNAVAILABLE';
   const isTechUnavailable = technicalStatus === 'UNAVAILABLE';
   const isScoreUnavailable = isTechUnavailable || (!isEtf && isFundUnavailable);
-  const displayScore = coreScore;
-  const displayZone = zone;
+
+  // Match Portfolio Hub's centralized weighting (LONG_70_30 for equities, ETF_TREND_ONLY for ETFs)
+  const activeWeightMode = isEtf ? 'ETF_TREND_ONLY' : SCORING_CONFIG.portfolioWeightingMode;
+  const displayScore = isEtf
+    ? Math.min(100, Math.round(technicalScore * 2))
+    : !isFundUnavailable && !isTechUnavailable
+    ? computeWeightedScore(fundamentalScore, technicalScore, activeWeightMode)
+    : coreScore;
+  const isDipAccumulate =
+    !isEtf &&
+    !isFundUnavailable &&
+    !isTechUnavailable &&
+    fundamentalScore >= SCORING_CONFIG.dipAccumulateMinFundPts &&
+    technicalScore < SCORING_CONFIG.dipAccumulateMaxTechPts;
+  const displayZone: DecisionZone = isEtf
+    ? zone
+    : isFundUnavailable || isTechUnavailable
+    ? zone
+    : displayScore >= SCORING_CONFIG.favorableThreshold && fundamentalScore >= SCORING_CONFIG.fundamentalFloorPts
+    ? 'FAVORABLE'
+    : displayScore >= SCORING_CONFIG.holdThreshold
+    ? 'HOLD'
+    : 'CAUTION';
   const displayReason = zoneReason;
 
   const zeroDragFactors = useMemo(() => {
@@ -109,15 +131,24 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
       return 'Quantitative score is unavailable due to missing or unverified upstream market/fundamental statements.';
     }
 
+    const fPct = Math.max(0, Math.min(50, fundamentalScore)) * 2;
+    const tPct = Math.max(0, Math.min(50, technicalScore)) * 2;
+    const wFund = SCORING_CONFIG.weights.LONG_70_30.fundamental;
+    const wTech = SCORING_CONFIG.weights.LONG_70_30.technical;
+    const fWeighted = fPct * wFund;
+    const tWeighted = tPct * wTech;
+
     const fundFormatted = isEtf
       ? 'Fundamental N/A (ETF)'
       : isFundUnavailable
       ? 'Fundamental Unavailable'
-      : `${fundamentalScore.toFixed(1)}/50 Fundamental`;
+      : `70% × ${fPct.toFixed(0)}% F = ${fWeighted.toFixed(1)}`;
 
     const techFormatted = isTechUnavailable
       ? 'Technical Unavailable'
-      : `${technicalScore.toFixed(1)}/50 Technical`;
+      : isEtf
+      ? `${technicalScore.toFixed(1)}/50 × 2 Technical`
+      : `30% × ${tPct.toFixed(0)}% T = ${tWeighted.toFixed(1)}`;
 
     // 1. Safety Gate / Quarantine Triggered
     if (zoneReason?.includes('INSTITUTIONAL_SAFETY_GATE') || zoneReason?.includes('QUARANTINED') || zoneReason?.includes('PROMOTER_PLEDGE')) {
@@ -155,8 +186,11 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-terminal-border/70 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 font-mono" title="Combined health score: 50% Fundamental Financial Quality + 50% Technical Price Trend">
-              Overall Quantitative Score
+            <span
+              className="text-xs font-semibold uppercase tracking-wider text-slate-400 font-mono"
+              title={isEtf ? 'Commodity/Index ETF — trend score only (excluded from equity health score)' : 'Combined score using Portfolio Hub 70/30 weighting (70% Fundamental + 30% Technical)'}
+            >
+              {isEtf ? 'ETF Trend Score (HEDGE_ETF)' : 'Overall Quantitative Score'}
             </span>
           </div>
           <div className="flex items-baseline gap-3 mt-1">
@@ -165,8 +199,17 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
             </span>
             <span className="text-sm font-semibold text-slate-500">/ 100</span>
           </div>
-          <div className="text-[11px] text-slate-400 font-sans mt-0.5">
-            50% Financial Strength + 50% Price Trend
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 font-sans mt-0.5">
+            <span>
+              {isEtf
+                ? 'Technical Trend Only • Excluded from Equity Health'
+                : '70% Fundamental Strength + 30% Price Trend (Portfolio Core)'}
+            </span>
+            {isDipAccumulate && (
+              <span className="rounded border border-cyan-500/40 bg-cyan-950/40 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-cyan-300">
+                DIP / ACCUMULATE
+              </span>
+            )}
           </div>
         </div>
 

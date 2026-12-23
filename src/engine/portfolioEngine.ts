@@ -8,10 +8,12 @@ import { StockInsightEvaluation } from '../types/engine';
 import {
   Holding,
   HoldingActionBadge,
+  HoldingAssetType,
   HoldingWithEvaluation,
   PortfolioRiskAnalytics,
   SectorConcentration,
 } from '../types/portfolio';
+import { SCORING_CONFIG, WeightingMode, computeWeightedScore } from '../config/scoringConfig';
 
 /**
  * Normalizes sector strings to canonical names across case, spacing, and punctuation variations.
@@ -112,9 +114,13 @@ export function normalizeSectorName(rawSector?: string): string {
  */
 export function isHoldingEtf(holding: Holding, evaluation?: StockInsightEvaluation): boolean {
   const sym = holding.symbol.toUpperCase();
+  const isin = (holding.isin || evaluation?.isin || '').toUpperCase();
+  const sec = (holding.sector || evaluation?.sectorName || '').toLowerCase();
   return (
     evaluation?.sector === 'ETF' ||
     holding.sector === 'ETF' ||
+    isin.startsWith('INF') ||
+    sec.includes('exchange traded fund') ||
     sym.endsWith('BEES') ||
     sym.endsWith('ETF') ||
     evaluation?.instrumentType === 'ETF'
@@ -218,39 +224,79 @@ export class PortfolioEngine {
         current: existing.current + (currentValue ?? 0),
       });
 
-      const coreScore = evaluation?.coreScore ?? null;
       const fundamentalScore = evaluation?.fundamentalScore ?? null;
       const technicalScore = evaluation?.technicalScore ?? null;
 
       const isEtf = isHoldingEtf(holding, evaluation);
+      const isFinancial =
+        !isEtf &&
+        (evaluation?.sector === 'COMMERCIAL_BANK' || evaluation?.sector === 'NBFC_HFC');
 
-      const effectiveCoreScore = isEtf && technicalScore !== null
+      const assetType: HoldingAssetType = isEtf
+        ? 'HEDGE_ETF'
+        : isFinancial
+        ? 'BANK_NBFC'
+        : 'EQUITY';
+
+      const weightingMode: WeightingMode = isEtf
+        ? 'ETF_TREND_ONLY'
+        : SCORING_CONFIG.portfolioWeightingMode;
+
+      // ETFs are excluded from equity composite health scoring; trend score kept separately for info only
+      const etfTrendScore = isEtf && technicalScore !== null
         ? Math.min(100, Math.round(technicalScore * 2))
+        : null;
+
+      const effectiveCoreScore = isEtf
+        ? null
+        : fundamentalScore !== null && technicalScore !== null
+        ? computeWeightedScore(fundamentalScore, technicalScore, weightingMode)
         : (evaluation?.coreScore ?? null);
 
-      const zone = isEtf
-        ? (effectiveCoreScore !== null && effectiveCoreScore >= 66
-            ? 'FAVORABLE'
-            : effectiveCoreScore !== null && effectiveCoreScore >= 40
-            ? 'HOLD'
-            : 'CAUTION')
-        : (evaluation?.zone ?? 'UNKNOWN');
+      const fundamentalFloorFailed =
+        !isEtf &&
+        fundamentalScore !== null &&
+        fundamentalScore < SCORING_CONFIG.fundamentalFloorPts;
+
+      const dipAccumulate =
+        !isEtf &&
+        fundamentalScore !== null &&
+        technicalScore !== null &&
+        fundamentalScore >= SCORING_CONFIG.dipAccumulateMinFundPts &&
+        technicalScore < SCORING_CONFIG.dipAccumulateMaxTechPts;
+
+      const zone: import('../types/engine').DecisionZone | 'UNKNOWN' = isEtf
+        ? 'HOLD'
+        : !evaluation
+        ? 'UNKNOWN'
+        : evaluation.integrity.status === 'QUARANTINED'
+        ? (effectiveCoreScore !== null && effectiveCoreScore < SCORING_CONFIG.holdThreshold ? 'CAUTION' : 'HOLD')
+        : effectiveCoreScore === null
+        ? evaluation.zone
+        : effectiveCoreScore >= SCORING_CONFIG.favorableThreshold && !fundamentalFloorFailed
+        ? 'FAVORABLE'
+        : effectiveCoreScore >= SCORING_CONFIG.holdThreshold
+        ? 'HOLD'
+        : 'CAUTION';
 
       // Layer 4 Stop Loss
       const stopLoss = evaluation?.execution.stopLoss ?? null;
       const stopBreached = currentLtp !== null && stopLoss !== null ? currentLtp < stopLoss : false;
 
-      // Optical Gainer / Accrual Trap Flag:
-      // If P&L > +15% but Fundamental Score < 25 (Applies strictly to Equities, NEVER to ETFs)
-      const accrualTrapGain =
+      // High-gain with weak fundamental score:
+      // Label lenders honestly as LOW_QUALITY_GAINER (never false cash-flow accrual trap).
+      const isLowQualityGainer =
         !isEtf &&
-        pnlPercentage !== null && pnlPercentage > 15.0 && fundamentalScore !== null && fundamentalScore < 25.0;
+        pnlPercentage !== null &&
+        pnlPercentage > SCORING_CONFIG.lowQualityGainerMinPnlPct &&
+        fundamentalScore !== null &&
+        fundamentalScore < SCORING_CONFIG.lowQualityGainerMaxFundPts;
+
+      const accrualTrapGain = isLowQualityGainer;
 
       // Surface Safety Gate Red Flags regardless of current P&L (Equities only)
       const safetyRedFlags: string[] = [];
       if (!isEtf && evaluation?.safety) {
-        const isFinancial =
-          evaluation.sector === 'COMMERCIAL_BANK' || evaluation.sector === 'NBFC_HFC';
         if (!isFinancial && evaluation.safety.cashDivergenceRedFlag) {
           safetyRedFlags.push('Cash Divergence (3Y CFO ≤ 0)');
         }
@@ -270,6 +316,17 @@ export class PortfolioEngine {
               : 'Earnings Shock (PAT YoY < -40%)'
           );
         }
+      }
+
+      const scoreFlags: string[] = [];
+      if (isEtf) scoreFlags.push('HEDGE_ETF');
+      if (dipAccumulate) scoreFlags.push('DIP_ACCUMULATE');
+      if (fundamentalFloorFailed) scoreFlags.push('FUND_FLOOR_BELOW_50');
+      if (isLowQualityGainer) {
+        scoreFlags.push(isFinancial ? 'LOW_QUALITY_GAINER' : 'ACCRUAL_TRAP_GAIN');
+      }
+      if (safetyRedFlags.length > 0) {
+        scoreFlags.push(...safetyRedFlags);
       }
 
       // Action Badge Resolution
@@ -315,6 +372,11 @@ export class PortfolioEngine {
         coreScore: effectiveCoreScore,
         fundamentalScore,
         technicalScore,
+        etfTrendScore,
+        assetType,
+        weightingMode,
+        scoreFlags,
+        dipAccumulate,
         zone,
         stopLoss,
         stopBreached,
@@ -348,22 +410,22 @@ export class PortfolioEngine {
         else if (fs === 'PARTIAL') partialFundCount++;
         else if (fs === 'FALLBACK') fallbackFundCount++;
 
-        if (item.coreScore !== null && item.currentValue !== null && item.currentValue > 0) {
-          const isEtf = isHoldingEtf(item.holding, item.evaluation);
-          // For ETFs, normalize technical score (0-50) to 0-100 so absence of corporate fundamentals does not penalize score
-          const effectiveScore = isEtf && item.technicalScore !== null
-            ? Math.min(100, Math.round(item.technicalScore * 2))
-            : item.coreScore;
-          weightedSum += effectiveScore * item.currentValue;
+        if (item.coreScore !== null && item.currentValue !== null && item.currentValue > 0 && item.assetType !== 'HEDGE_ETF') {
+          weightedSum += item.coreScore * item.currentValue;
           evaluatedCurrentValue += item.currentValue;
         }
       });
 
+      const equityTotalValue = activeItems
+        .filter((i) => i.assetType !== 'HEDGE_ETF' && i.currentValue !== null)
+        .reduce((sum, i) => sum + (i.currentValue ?? 0), 0);
+
       capitalWeightedScore =
         evaluatedCurrentValue > 0 ? Number((weightedSum / evaluatedCurrentValue).toFixed(1)) : 0;
-      scoreCoveragePct = Number(
-        Math.min(100, (evaluatedCurrentValue / totalCurrentValue) * 100).toFixed(1)
-      );
+      scoreCoveragePct =
+        equityTotalValue > 0
+          ? Number(Math.min(100, (evaluatedCurrentValue / equityTotalValue) * 100).toFixed(1))
+          : 0;
     }
 
     // 3. Sector Concentration Analysis (> 25% flags HIGH_SECTOR_CONCENTRATION)

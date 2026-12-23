@@ -58,8 +58,8 @@ export const DataIntegrityBanner: React.FC<DataIntegrityBannerProps> = ({
           bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
           badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
           icon: AlertTriangle,
-          label: 'DATA INTEGRITY: FRESHNESS UNVERIFIABLE',
-          desc: `Financial statement period coverage is ${integrity.freshnessDays} days old. Actual SEBI publication date is unverified from Upstox (Informational State).`,
+          label: 'FILING DATE NOT REPORTED BY UPSTOX',
+          desc: `Latest statement period is ${integrity.freshnessDays} days old. Upstox does not report exact exchange filing dates (informational notice only).`,
         };
       case 'HOLD_PENDING_AUDIT':
         return {

@@ -22,6 +22,8 @@ export type HoldingActionBadge =
 
 export type QuoteStatus = 'RESOLVED' | 'PENDING' | 'UNAVAILABLE';
 
+export type HoldingAssetType = 'EQUITY' | 'BANK_NBFC' | 'HEDGE_ETF';
+
 export interface HoldingWithEvaluation {
   holding: Holding;
   quoteStatus: QuoteStatus;
@@ -35,6 +37,11 @@ export interface HoldingWithEvaluation {
   coreScore: number | null;
   fundamentalScore: number | null;
   technicalScore: number | null;
+  etfTrendScore?: number | null;
+  assetType?: HoldingAssetType;
+  weightingMode?: import('../config/scoringConfig').WeightingMode;
+  scoreFlags?: string[];
+  dipAccumulate?: boolean;
   zone: DecisionZone | 'UNKNOWN';
   stopLoss: number | null;
   stopBreached: boolean;

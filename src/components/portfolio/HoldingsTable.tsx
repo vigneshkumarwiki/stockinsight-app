@@ -96,6 +96,11 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
         'Unrealized P&L (%)': item.pnlPercentage !== null ? Number(item.pnlPercentage.toFixed(2)) : 'N/A',
         'Day Change (%)': item.evaluation?.netChangePct !== undefined ? Number(item.evaluation.netChangePct.toFixed(2)) : 'N/A',
         'Quant Score': item.coreScore ?? 'N/A',
+        'Fundamental Score': item.assetType === 'HEDGE_ETF' ? 'N/A' : (item.fundamentalScore ?? 'N/A'),
+        'Technical Score': item.technicalScore ?? 'N/A',
+        'Asset Type': item.assetType || 'EQUITY',
+        'Weighting Mode': item.weightingMode || 'LONG_70_30',
+        'Score Flags': (item.scoreFlags || []).join('; '),
         'Action Status': item.actionBadge || 'NORMAL',
       };
     });
@@ -311,6 +316,18 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
           className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-950/30 px-2 py-0.5 text-[10px] font-semibold text-sky-300 font-mono cursor-help"
         >
           DON&apos;T CHASE {extPct ? `(+${extPct}%)` : ''}
+        </span>
+      );
+    }
+
+    // 6b. High-Quality Pullback (F >= 70% & T < 40%)
+    if (item.dipAccumulate) {
+      return (
+        <span
+          title={`DIP / ACCUMULATE: Strong business (F: ${item.fundamentalScore ?? '--'}/50) pulling back technically (T: ${item.technicalScore ?? '--'}/50). Review gradual accumulation near support.`}
+          className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-950/30 px-2 py-0.5 text-[10px] font-semibold text-cyan-300 font-mono cursor-help"
+        >
+          DIP / ACCUMULATE
         </span>
       );
     }

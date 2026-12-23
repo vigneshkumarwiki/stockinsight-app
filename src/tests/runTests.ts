@@ -539,7 +539,9 @@ async function runTests() {
 
   // 2. Capital-Weighted Score Formula Test
   // Formula: sum(CoreScore_i * Value_i) / TotalValue
-  const expectedWeightedScore = Number(((relEval.coreScore * expectedRelVal + tcsEval.coreScore * expectedTcsVal) / expectedTotalVal).toFixed(1));
+  const relLongScore = Math.round(relEval.fundamentalScore * 1.4 + relEval.technicalScore * 0.6);
+  const tcsLongScore = Math.round(tcsEval.fundamentalScore * 1.4 + tcsEval.technicalScore * 0.6);
+  const expectedWeightedScore = Number(((relLongScore * expectedRelVal + tcsLongScore * expectedTcsVal) / expectedTotalVal).toFixed(1));
   assert(analytics.capitalWeightedScore === expectedWeightedScore, `Portfolio: Capital-Weighted Quality Score (${analytics.capitalWeightedScore} === ${expectedWeightedScore})`);
 
   // 3. Sector Concentration Guard (>25% threshold)
@@ -3280,8 +3282,9 @@ async function runOptionBProfitGrowthTests(): Promise<{ total: number; passed: n
   // Zero-quantity position stop breach must NOT trigger a portfolio alert
   runAssert(zeroQtyAnalysis.analytics.stopBreachCount === 0, `[PORT-002 Phantom Alert Suppression] Zero-quantity stop loss breach is excluded from stopBreachCount (Actual: ${zeroQtyAnalysis.analytics.stopBreachCount})`);
 
-  // Zero-quantity position must NOT pollute capital-weighted score (only TCS 75/100 should count)
-  runAssert(zeroQtyAnalysis.analytics.capitalWeightedScore === 75.0, `[PORT-002 Score Weighting] Capital-weighted score accurately reflects active positions only (Expected: 75.0, Actual: ${zeroQtyAnalysis.analytics.capitalWeightedScore})`);
+  // Zero-quantity position must NOT pollute capital-weighted score (only TCS active 70/30 score should count)
+  const expectedTcsActiveScore = Math.round(tcsQuotedEval.fundamentalScore * 1.4 + tcsQuotedEval.technicalScore * 0.6);
+  runAssert(zeroQtyAnalysis.analytics.capitalWeightedScore === expectedTcsActiveScore, `[PORT-002 Score Weighting] Capital-weighted score accurately reflects active positions only (Expected: ${expectedTcsActiveScore}, Actual: ${zeroQtyAnalysis.analytics.capitalWeightedScore})`);
 
   // Test 14.3: PORT-003 ETF Fundamental N/A Contract Check
   // Verify that an ETF holding is accurately identified by sector 'ETF'

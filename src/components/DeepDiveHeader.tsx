@@ -17,6 +17,7 @@ interface DeepDiveHeaderProps {
   currentHolding: HoldingWithEvaluation | null;
   portfolioHoldings: Holding[];
   onBackToPortfolio: () => void;
+  onOpenInSwingLab?: (symbol: string) => void;
   onSelectStock: (symbol: string, isin?: string) => void;
   onRefreshStock: (symbol: string, isin?: string) => void;
   isRefreshing: boolean;
@@ -29,6 +30,7 @@ export const DeepDiveHeader: React.FC<DeepDiveHeaderProps> = ({
   currentHolding,
   portfolioHoldings,
   onBackToPortfolio,
+  onOpenInSwingLab,
   onSelectStock,
   onRefreshStock: _onRefreshStock,
   isRefreshing: _isRefreshing,
@@ -208,7 +210,27 @@ export const DeepDiveHeader: React.FC<DeepDiveHeaderProps> = ({
           )}
         </div>
 
-        {/* Right: Quick Refresh Placeholder Removed (Handled in Global Header) */}
+        {/* Right: Quick Navigation Bridge */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onBackToPortfolio}
+            className="inline-flex items-center gap-1 rounded-lg border border-terminal-border bg-terminal-bg px-2.5 py-1 text-[11px] font-mono text-slate-300 hover:text-white hover:border-indigo-500/60 transition-colors cursor-pointer"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            <span>Portfolio Hub</span>
+          </button>
+          {onOpenInSwingLab && (
+            <button
+              type="button"
+              onClick={() => onOpenInSwingLab(upperSymbol)}
+              className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-mono font-semibold text-indigo-300 hover:bg-indigo-500/20 hover:text-white transition-colors cursor-pointer"
+            >
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Open in Swing Lab</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Main Stock Banner: Symbol, Name, Sector, ISIN, Center Range Bar & Price Ticker */}

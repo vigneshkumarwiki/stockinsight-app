@@ -50,7 +50,7 @@ export const PositionCard: React.FC<PositionCardProps> = ({ holdingItem, totalPo
         return 'EXIT NOW: Price fell below safety floor. Sell immediately to protect capital.';
       case 'HARVEST_PROFIT_ACCRUAL_TRAP':
       case 'ACCRUAL RISK':
-        return 'TAKE PROFIT: Paper profit with weak cash flow. Take profits before earnings drop.';
+        return 'TAKE PROFIT: High gain with weak fundamental score. Consider trimming or locking profits.';
       case 'READY_TO_BUY':
       case 'IN CORRIDOR':
         return 'BUY ZONE: Strong business at a discount. Safe to buy or add shares.';

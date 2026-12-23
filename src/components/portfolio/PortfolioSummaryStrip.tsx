@@ -251,8 +251,8 @@ export const PortfolioSummaryStrip: React.FC<PortfolioSummaryStripProps> = ({
             )}
 
             {analytics.accrualTrapCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-300 font-mono" title="Paper profits not confirmed by operational cash flow">
-                {analytics.accrualTrapCount} Accrual Trap
+              <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-300 font-mono" title="Equities with >15% gain but fundamental score below 25/50 (review profit-taking)">
+                {analytics.accrualTrapCount} Low-Qual Gain
               </span>
             )}
 

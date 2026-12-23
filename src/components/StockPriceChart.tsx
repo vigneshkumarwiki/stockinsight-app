@@ -75,6 +75,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
   const [showSMA200, setShowSMA200] = useState<boolean>(true);
   const [showAvgCost, setShowAvgCost] = useState<boolean>(Boolean(avgBuyPrice && avgBuyPrice > 0));
   const [showStopLoss, setShowStopLoss] = useState<boolean>(Boolean(stopLossPrice && stopLossPrice > 0));
+  const [showTarget, setShowTarget] = useState<boolean>(Boolean(targetPrice && targetPrice > 0));
   const [fetchedCandles, setFetchedCandles] = useState<UpstoxCandle[]>([]);
   const [hoverState, setHoverState] = useState<HoverState | null>(null);
 
@@ -121,23 +122,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
   // Chronological candles & Moving Averages (50-SMA & 200-SMA)
   const { points, baselinePrice, visibleSMA50, visibleSMA200 } = useMemo(() => {
     if (effectiveCandles.length === 0) {
-      // Degenerate fallback: generate a subtle 30-bar baseline around LTP
-      const fallbackPoints: ChartPoint[] = [];
-      const now = new Date();
-      for (let i = 30; i >= 0; i--) {
-        const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-        fallbackPoints.push({
-          date: d,
-          dateStr: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
-          timeStr: '15:30',
-          price: currentLtp,
-          open: currentLtp,
-          high: currentLtp * 1.01,
-          low: currentLtp * 0.99,
-          volume: 100000,
-        });
-      }
-      return { points: fallbackPoints, baselinePrice: currentLtp, visibleSMA50: [], visibleSMA200: [] };
+      return { points: [], baselinePrice: currentLtp, visibleSMA50: [], visibleSMA200: [] };
     }
 
     // Upstox candles are sorted newest first [timestamp, open, high, low, close, volume, oi]
@@ -215,6 +200,10 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
       rawMin = Math.min(rawMin, stopLossPrice);
       rawMax = Math.max(rawMax, stopLossPrice);
     }
+    if (showTarget && targetPrice && targetPrice > 0) {
+      rawMin = Math.min(rawMin, targetPrice);
+      rawMax = Math.max(rawMax, targetPrice);
+    }
 
     // Auto-scale strictly with 3% breathing room (never zero-based)
     const paddedMin = Math.floor(rawMin * 0.97 * 20) / 20;
@@ -237,7 +226,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
       yTicks: ticks,
       maxVolume: maxVol,
     };
-  }, [points, showAvgCost, avgBuyPrice, showStopLoss, stopLossPrice]);
+  }, [points, showAvgCost, avgBuyPrice, showStopLoss, stopLossPrice, showTarget, targetPrice]);
 
   // Coordinate mappers
   const getX = (index: number): number => {
@@ -405,6 +394,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
 
   const yAvgCost = avgBuyPrice && avgBuyPrice > 0 ? getY(avgBuyPrice) : null;
   const yStopLoss = stopLossPrice && stopLossPrice > 0 ? getY(stopLossPrice) : null;
+  const yTarget = targetPrice && targetPrice > 0 ? getY(targetPrice) : null;
 
   return (
     <div
@@ -555,10 +545,30 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
               <span>Stop</span>
             </label>
           )}
+
+          {/* Target (T1) Toggle (if defined) */}
+          {targetPrice && targetPrice > 0 && (
+            <label className="flex items-center gap-1 cursor-pointer text-emerald-400 hover:text-emerald-300 text-[11px]">
+              <input
+                type="checkbox"
+                checked={showTarget}
+                onChange={(e) => setShowTarget(e.target.checked)}
+                className="rounded border-terminal-border bg-terminal-bg text-emerald-500 focus:ring-0 cursor-pointer h-3 w-3"
+              />
+              <span>T1</span>
+            </label>
+          )}
         </div>
       </div>
 
       {/* 2. Interactive SVG Price Chart Canvas */}
+      {points.length === 0 ? (
+        <div className="flex h-[240px] flex-col items-center justify-center rounded-lg border border-terminal-border/60 bg-terminal-bg/80 text-center px-4">
+          <Activity className="h-6 w-6 text-slate-500 mb-2" />
+          <p className="text-xs font-mono text-slate-300">Historical candles unavailable for {upperSymbol}</p>
+          <p className="text-[11px] text-slate-500 mt-1">Connect Upstox or click Refresh to load live OHLCV history.</p>
+        </div>
+      ) : (
       <div className="relative w-full overflow-hidden rounded-lg bg-terminal-bg/80 border border-terminal-border/60 p-1">
         <svg
           ref={svgRef}
@@ -668,6 +678,33 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
                 fontWeight="bold"
               >
                 Stop Loss ₹{stopLossPrice.toFixed(2)}
+              </text>
+            </g>
+          )}
+
+          {/* Target (T1) Line */}
+          {showTarget && targetPrice && targetPrice > 0 && yTarget !== null && yTarget >= padTop && yTarget <= padTop + pricePlotHeight && (
+            <g>
+              <line
+                x1={padLeft}
+                y1={yTarget}
+                x2={svgWidth - padRight}
+                y2={yTarget}
+                stroke="#10b981"
+                strokeDasharray="5 4"
+                strokeWidth="1.2"
+                opacity="0.9"
+              />
+              <text
+                x={svgWidth - padRight - 10}
+                y={yTarget - 5}
+                textAnchor="end"
+                fill="#34d399"
+                fontSize="10"
+                fontFamily="ui-monospace, monospace"
+                fontWeight="bold"
+              >
+                T1 Target ₹{targetPrice.toFixed(2)}
               </text>
             </g>
           )}
@@ -802,6 +839,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
           ))}
         </svg>
       </div>
+      )}
     </div>
   );
 };

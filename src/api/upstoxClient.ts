@@ -768,7 +768,21 @@ export class UpstoxClient {
     }
 
     if (!isin) {
-      isin = `INE_${upper}`;
+      return {
+        symbol: upper,
+        dataSource: 'DATA_UNAVAILABLE',
+        dataSourceError: `No valid NSE ISIN found for "${upper}". Please select a listed NSE stock from search.`,
+        fundamentalStatus: 'UNAVAILABLE',
+        quote: { instrument_token: `NSE_EQ|${upper}`, last_price: 0, volume: 0, close: 0 } as any,
+        candles: [],
+        profile: createEmptyProfile(upper, 'UNKNOWN', upper, 'Equities'),
+        keyRatios: createEmptyKeyRatios(),
+        annualIncome: createEmptyIncomeStatement(),
+        quarterlyIncome: createEmptyIncomeStatement(),
+        balanceSheet: createEmptyBalanceSheet(),
+        cashFlow: createEmptyCashFlow(),
+        shareHoldings: createEmptyShareHoldings(),
+      };
     }
 
     // Broker format: All equity instrument keys must follow NSE_EQ|{ISIN}

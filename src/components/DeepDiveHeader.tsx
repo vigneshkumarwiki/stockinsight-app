@@ -339,7 +339,7 @@ export const DeepDiveHeader: React.FC<DeepDiveHeaderProps> = ({
                     title={`Live LTP: ₹${ltp.toFixed(2)}`}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold tabular-nums">
+                <div className="flex items-center justify-between gap-3 text-[10px] text-slate-400 font-bold tabular-nums">
                   <span>Low: ₹{dayLow.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   <span>High: ₹{dayHigh.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
@@ -365,7 +365,7 @@ export const DeepDiveHeader: React.FC<DeepDiveHeaderProps> = ({
                     title={`Current: ₹${ltp!.toFixed(2)}`}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold tabular-nums">
+                <div className="flex items-center justify-between gap-3 text-[10px] text-slate-400 font-bold tabular-nums">
                   <span>52W L: ₹{week52Low.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
                   <span>52W H: ₹{week52High.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
                 </div>

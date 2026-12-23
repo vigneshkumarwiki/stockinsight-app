@@ -237,6 +237,7 @@ export class QualityTiltEngine {
     archetype?: string;
   } {
     const isETF =
+      item.assetType === 'HEDGE_ETF' ||
       item.holding.sector === 'ETF' ||
       item.evaluation?.sector === 'ETF' ||
       item.evaluation?.fundamentalStatus === 'NOT_APPLICABLE';

@@ -828,7 +828,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
               key={`xlabel-${i}`}
               x={item.x}
               y={svgHeight - 10}
-              textAnchor="middle"
+              textAnchor={i === 0 ? 'start' : i === xLabels.length - 1 ? 'end' : 'middle'}
               fill="#94a3b8"
               fontSize="10"
               fontFamily="sans-serif"

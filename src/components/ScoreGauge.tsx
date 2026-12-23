@@ -70,10 +70,20 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
     !isTechUnavailable &&
     fundamentalScore >= SCORING_CONFIG.dipAccumulateMinFundPts &&
     technicalScore < SCORING_CONFIG.dipAccumulateMaxTechPts;
+  const isSafetyCapped = Boolean(
+    zoneReason &&
+      (zoneReason.includes('INSTITUTIONAL_SAFETY_GATE') ||
+        zoneReason.includes('QUARANTINED') ||
+        zoneReason.includes('PROMOTER_PLEDGE') ||
+        zoneReason.includes('EARNINGS_SHOCK') ||
+        zoneReason.includes('CASH_DIVERGENCE'))
+  );
   const displayZone: DecisionZone = isEtf
     ? zone
     : isFundUnavailable || isTechUnavailable
     ? zone
+    : isSafetyCapped
+    ? (displayScore < SCORING_CONFIG.holdThreshold ? 'CAUTION' : 'HOLD')
     : displayScore >= SCORING_CONFIG.favorableThreshold && fundamentalScore >= SCORING_CONFIG.fundamentalFloorPts
     ? 'FAVORABLE'
     : displayScore >= SCORING_CONFIG.holdThreshold
@@ -174,6 +184,9 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
     }
 
     // 5. CAUTION Zone (< 39)
+    if (isEtf) {
+      return `ETF Trend Score: ${displayScore.toFixed(1)}/100 (${techFormatted}). Trend is below the 39.0 threshold due to weak price action. Excluded from equity fundamental scoring and Portfolio Hub health score.`;
+    }
     return `Overall Health: ${displayScore.toFixed(1)}/100 (${fundFormatted} + ${techFormatted}). Score is below the 39.0 threshold due to weak financials, debt drag, or downward price action. Status: CAUTION (Protect capital; avoid new purchases).`;
   };
 

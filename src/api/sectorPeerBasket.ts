@@ -21,7 +21,7 @@ export const SECTOR_PEER_SYMBOLS: Record<string, string[]> = {
   power: ['NTPC', 'POWERGRID', 'TATAPOWER', 'NHPC', 'JSWENERGY'],
   bank: ['HDFCBANK', 'ICICIBANK', 'SBIN', 'KOTAKBANK', 'AXISBANK'],
   nbfc: ['BAJFINANCE', 'BAJAJFINSV', 'JIOFIN', 'CHOLAFIN', 'SHRIRAMFIN'],
-  auto: ['MARUTI', 'M&M', 'TATAMOTORS', 'BAJAJ-AUTO', 'EICHERMOT'],
+  auto: ['MARUTI', 'M&M', 'TMPV', 'BAJAJ-AUTO', 'EICHERMOT'],
   fmcg: ['ITC', 'HINDUNILVR', 'NESTLEIND', 'BRITANNIA', 'DABUR'],
   metals: ['TATASTEEL', 'HINDALCO', 'JSWSTEEL', 'COALINDIA', 'VEDL'],
   oil: ['RELIANCE', 'ONGC', 'BPCL', 'IOC', 'GAIL'],

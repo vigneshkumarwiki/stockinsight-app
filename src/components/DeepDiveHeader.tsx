@@ -42,11 +42,16 @@ export const DeepDiveHeader: React.FC<DeepDiveHeaderProps> = ({
   const isin = evaluation?.isin || currentHolding?.holding?.isin || '';
   const companyName = evaluation?.companyName || currentHolding?.holding?.companyName || upperSymbol;
   const sectorName = evaluation?.sectorName || currentHolding?.holding?.sector || 'Equities';
-  const isEtf = evaluation?.sector === 'ETF' || currentHolding?.holding?.sector === 'ETF';
+  const isEtf =
+    evaluation?.sector === 'ETF' ||
+    currentHolding?.holding?.sector === 'ETF' ||
+    isin.toUpperCase().startsWith('INF') ||
+    upperSymbol.endsWith('BEES') ||
+    upperSymbol.endsWith('ETF');
 
-  // Live price metrics
+  // Live price metrics (strictly per-share — never fall back to total position dayChange)
   const ltp = evaluation?.execution?.ltp ?? currentHolding?.currentLtp ?? null;
-  const netChange = evaluation?.netChange ?? currentHolding?.dayChange ?? null;
+  const netChange = evaluation?.netChange ?? null;
   const netChangePct = evaluation?.netChangePct ?? currentHolding?.dayChangePercentage ?? null;
   const isDayPositive = netChange !== null && netChange >= 0;
 

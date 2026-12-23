@@ -1132,6 +1132,7 @@ export const App: React.FC = () => {
 
                 {/* Interactive Google Finance Stock Price Chart */}
                 <StockPriceChart
+                  key={evaluation.tradingSymbol}
                   symbol={evaluation.tradingSymbol}
                   companyName={evaluation.companyName}
                   candles={evaluation.candles}

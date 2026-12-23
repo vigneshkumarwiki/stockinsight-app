@@ -265,35 +265,6 @@ export class PortfolioEngine {
         fundamentalScore >= SCORING_CONFIG.dipAccumulateMinFundPts &&
         technicalScore < SCORING_CONFIG.dipAccumulateMaxTechPts;
 
-      const zone: import('../types/engine').DecisionZone | 'UNKNOWN' = isEtf
-        ? 'HOLD'
-        : !evaluation
-        ? 'UNKNOWN'
-        : evaluation.integrity.status === 'QUARANTINED'
-        ? (effectiveCoreScore !== null && effectiveCoreScore < SCORING_CONFIG.holdThreshold ? 'CAUTION' : 'HOLD')
-        : effectiveCoreScore === null
-        ? evaluation.zone
-        : effectiveCoreScore >= SCORING_CONFIG.favorableThreshold && !fundamentalFloorFailed
-        ? 'FAVORABLE'
-        : effectiveCoreScore >= SCORING_CONFIG.holdThreshold
-        ? 'HOLD'
-        : 'CAUTION';
-
-      // Layer 4 Stop Loss
-      const stopLoss = evaluation?.execution.stopLoss ?? null;
-      const stopBreached = currentLtp !== null && stopLoss !== null ? currentLtp < stopLoss : false;
-
-      // High-gain with weak fundamental score:
-      // Label lenders honestly as LOW_QUALITY_GAINER (never false cash-flow accrual trap).
-      const isLowQualityGainer =
-        !isEtf &&
-        pnlPercentage !== null &&
-        pnlPercentage > SCORING_CONFIG.lowQualityGainerMinPnlPct &&
-        fundamentalScore !== null &&
-        fundamentalScore < SCORING_CONFIG.lowQualityGainerMaxFundPts;
-
-      const accrualTrapGain = isLowQualityGainer;
-
       // Surface Safety Gate Red Flags regardless of current P&L (Equities only)
       const safetyRedFlags: string[] = [];
       if (!isEtf && evaluation?.safety) {
@@ -317,6 +288,37 @@ export class PortfolioEngine {
           );
         }
       }
+
+      const zone: import('../types/engine').DecisionZone | 'UNKNOWN' = isEtf
+        ? 'HOLD'
+        : !evaluation
+        ? 'UNKNOWN'
+        : evaluation.integrity.status === 'QUARANTINED'
+        ? (effectiveCoreScore !== null && effectiveCoreScore < SCORING_CONFIG.holdThreshold ? 'CAUTION' : 'HOLD')
+        : safetyRedFlags.length > 0
+        ? (effectiveCoreScore !== null && effectiveCoreScore < SCORING_CONFIG.holdThreshold ? 'CAUTION' : 'HOLD')
+        : effectiveCoreScore === null
+        ? evaluation.zone
+        : effectiveCoreScore >= SCORING_CONFIG.favorableThreshold && !fundamentalFloorFailed
+        ? 'FAVORABLE'
+        : effectiveCoreScore >= SCORING_CONFIG.holdThreshold
+        ? 'HOLD'
+        : 'CAUTION';
+
+      // Layer 4 Stop Loss
+      const stopLoss = evaluation?.execution.stopLoss ?? null;
+      const stopBreached = currentLtp !== null && stopLoss !== null ? currentLtp < stopLoss : false;
+
+      // High-gain with weak fundamental score:
+      // Label lenders honestly as LOW_QUALITY_GAINER (never false cash-flow accrual trap).
+      const isLowQualityGainer =
+        !isEtf &&
+        pnlPercentage !== null &&
+        pnlPercentage > SCORING_CONFIG.lowQualityGainerMinPnlPct &&
+        fundamentalScore !== null &&
+        fundamentalScore < SCORING_CONFIG.lowQualityGainerMaxFundPts;
+
+      const accrualTrapGain = isLowQualityGainer;
 
       const scoreFlags: string[] = [];
       if (isEtf) scoreFlags.push('HEDGE_ETF');

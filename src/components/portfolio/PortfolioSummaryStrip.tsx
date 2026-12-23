@@ -65,6 +65,9 @@ export const PortfolioSummaryStrip: React.FC<PortfolioSummaryStripProps> = ({
     if (hasNoResolvedData) {
       return { label: 'NO DATA', color: 'text-amber-400 border-amber-500/30 bg-amber-500/10' };
     }
+    if ((analytics.scoreCoveragePct ?? 0) === 0 && (resolvedCount ?? 0) > 0) {
+      return { label: 'ETF / UNSCORED', color: 'text-indigo-300 border-indigo-500/30 bg-indigo-500/10' };
+    }
     if (score >= 68) return { label: 'FAVORABLE ZONE', color: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' };
     if (score >= 39) return { label: 'HOLD / NEUTRAL', color: 'text-amber-400 border-amber-500/30 bg-amber-500/10' };
     return { label: 'CAUTION ZONE', color: 'text-rose-400 border-rose-500/30 bg-rose-500/10' };

@@ -829,15 +829,28 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                               Awaiting Quote
                             </span>
                           </div>
+                        ) : item.assetType === 'HEDGE_ETF' && item.etfTrendScore != null ? (
+                          <div className="flex flex-col space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-amber-300 text-sm tabular-nums whitespace-nowrap">
+                                {item.etfTrendScore.toFixed(0)} <span className="text-[10px] text-slate-500">/ 100</span>
+                              </span>
+                              {renderZoneBadge(item)}
+                            </div>
+                            <div
+                              className="flex items-center gap-1.5 text-[10px] font-mono tracking-tight"
+                              title={`ETF Trend Score (excluded from equity health): ${item.technicalScore?.toFixed(0) ?? '--'}/50 (Normalized: ${item.etfTrendScore.toFixed(0)}/100)`}
+                            >
+                              <span className="text-amber-400 font-bold">
+                                Tech Trend: {item.technicalScore?.toFixed(0) ?? '--'}/50
+                              </span>
+                            </div>
+                          </div>
                         ) : item.coreScore !== null ? (
                           <div className="flex flex-col space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-white text-sm">
-                                {item.evaluation?.sector === 'ETF' || item.holding.sector === 'ETF' || item.holding.symbol.toUpperCase().endsWith('BEES') || item.holding.symbol.toUpperCase().endsWith('ETF')
-                                  ? item.technicalScore !== null
-                                    ? (item.technicalScore * 2).toFixed(0)
-                                    : item.coreScore.toFixed(0)
-                                  : item.coreScore.toFixed(0)}{' '}
+                              <span className="font-bold text-white text-sm whitespace-nowrap tabular-nums">
+                                {item.coreScore.toFixed(0)}{' '}
                                 <span className="text-[10px] text-slate-500">/ 100</span>
                               </span>
                               {renderZoneBadge(item)}
@@ -845,19 +858,12 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                             <div
                               className="flex items-center gap-1.5 text-[10px] font-mono tracking-tight"
                               title={
-                                item.evaluation?.sector === 'ETF' || item.holding.sector === 'ETF' || item.holding.symbol.toUpperCase().endsWith('BEES') || item.holding.symbol.toUpperCase().endsWith('ETF')
-                                  ? `ETF Technical Score: ${item.technicalScore?.toFixed(0) ?? '--'}/50 (Normalized: ${item.technicalScore ? (item.technicalScore * 2).toFixed(0) : '--'}/100)`
-                                  : item.evaluation?.fundamentalStatus === 'UNAVAILABLE'
+                                item.evaluation?.fundamentalStatus === 'UNAVAILABLE'
                                   ? `Fundamental: Unavailable / N/A | Technical: ${item.technicalScore?.toFixed(0) ?? '--'}/50`
                                   : `Fundamental: ${item.fundamentalScore?.toFixed(0) ?? '--'}/50 | Technical: ${item.technicalScore?.toFixed(0) ?? '--'}/50`
                               }
                             >
-                              {item.evaluation?.sector === 'ETF' || item.holding.sector === 'ETF' || item.holding.symbol.toUpperCase().endsWith('BEES') || item.holding.symbol.toUpperCase().endsWith('ETF') ? (
-                                <span className="text-amber-400 font-bold">
-                                  Tech Trend: {item.technicalScore?.toFixed(0) ?? '--'}/50
-                                </span>
-                              ) : (
-                                <>
+                              <>
                                   <span className="text-cyan-400 font-bold">
                                     F:{' '}
                                     {item.evaluation?.fundamentalStatus === 'UNAVAILABLE'
@@ -869,7 +875,6 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                                     T: {item.technicalScore?.toFixed(0) ?? '--'}
                                   </span>
                                 </>
-                              )}
                             </div>
                           </div>
                         ) : (

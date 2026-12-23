@@ -219,7 +219,11 @@ export const DataIntegrityBanner: React.FC<DataIntegrityBannerProps> = ({
           {integrity.reasons.map((r, i) => (
             <div key={i} className="text-[11px] font-mono opacity-90 flex items-start gap-1.5">
               <span>•</span>
-              <span>{r}</span>
+              <span>
+                {r
+                  .replace(/^FRESHNESS_UNVERIFIABLE:\s*/i, 'Filing date notice: ')
+                  .replace(/^CASH_FLOW_UNRECONCILED:\s*/i, 'Cash flow check: ')}
+              </span>
             </div>
           ))}
         </div>

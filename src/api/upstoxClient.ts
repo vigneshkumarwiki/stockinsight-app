@@ -1152,8 +1152,8 @@ export class UpstoxClient {
       shareHoldingsLive,
     ].filter(Boolean).length;
 
-    // Persist healthy fundamental bundles for 24h (never cache failed/empty responses)
-    if (fetchLiveFund && isin && liveStatementsCount > 0) {
+    // Persist healthy fundamental bundles for 24h (never lock in severely degraded partial bundles)
+    if (fetchLiveFund && isin && liveStatementsCount >= 6) {
       this.writeFundamentalCache(isin, {
         profile,
         keyRatios,
@@ -1505,12 +1505,10 @@ export class UpstoxClient {
         });
       }
 
-      this.peerMedianPeCache.set(isin, result.pe);
-      this.peerMedianPeCache.set(evCacheKey, result.evEbitda);
+      if (result.pe !== null) this.peerMedianPeCache.set(isin, result.pe);
+      if (result.evEbitda !== null) this.peerMedianPeCache.set(evCacheKey, result.evEbitda);
       return { pe: result.pe, evEbitda: result.evEbitda };
     } catch {
-      this.peerMedianPeCache.set(isin, null);
-      this.peerMedianPeCache.set(evCacheKey, null);
       return empty;
     }
   }

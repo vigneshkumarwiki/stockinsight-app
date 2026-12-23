@@ -99,7 +99,7 @@ export const StockPriceChart: React.FC<StockPriceChartProps> = ({
         instrumentKey ||
         SearchService.getInstrumentBySymbol(upperSymbol, 'NSE')?.instrumentKey;
       if (key && key.includes('|INE')) {
-        upstoxClient.fetchHistoricalCandles(key, 'day').then((data: UpstoxCandle[]) => {
+        upstoxClient.fetchHistoricalCandles(key).then((data: UpstoxCandle[]) => {
           if (isMounted && data && data.length > 0) {
             setFetchedCandles(data);
           }

@@ -1,0 +1,51 @@
+{
+  "name": "wikira",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "test": "tsx src/tests/runTests.ts",
+    "test:qa": "tsx tests/swingLabQA.test.ts",
+    "audit:dual": "tsx scripts/runDualAudit.ts",
+    "audit:walkforward": "tsx scripts/runWalkForwardAudit.ts",
+    "audit:regime2": "tsx scripts/runRegime2ABAudit.ts",
+    "audit:levers": "tsx scripts/runSwingLeversAudit.ts",
+    "data:hydrate": "tsx scripts/fetchAuditUniverse.ts",
+    "data:validate": "tsx scripts/validateAuditData.ts",
+    "sync-instruments": "tsx scripts/syncInstruments.ts",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test:fees": "tsx tests/feeEngine.test.ts",
+    "test:fills": "tsx tests/fillEngine.test.ts",
+    "test:lookahead": "tsx tests/propertyNoLookahead.test.ts",
+    "test:hardening": "tsx tests/systemHardeningQA.test.ts",
+    "test:p0": "tsx tests/p0HistoricalData.test.ts",
+    "test:p02": "tsx tests/p02WalkForward.test.ts",
+    "test:p1": "tsx tests/p1TradeJournal.test.ts",
+    "test:p2": "tsx tests/p2Regime2.test.ts",
+    "test:replay-analytics": "tsx tests/swingReplayAnalytics.test.ts",
+    "test:p0-portfolio": "tsx tests/p0PortfolioIntegrity.test.ts",
+    "test:upstox-signals": "tsx tests/upstoxSignals.test.ts",
+    "test:all": "npm run test && npm run test:qa && npm run test:fees && npm run test:fills && npm run test:lookahead && npm run test:hardening && npm run test:p0 && npm run test:p02 && npm run test:p1 && npm run test:p2 && npm run test:replay-analytics && npm run test:p0-portfolio && npm run test:upstox-signals"
+  },
+  "dependencies": {
+    "lucide-react": "^1.47.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "oxlint": "^1.81.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.0"
+  }
+}
